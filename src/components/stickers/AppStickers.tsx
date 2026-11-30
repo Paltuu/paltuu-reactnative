@@ -53,12 +53,18 @@ import { FONTS } from '../../constants/typography';
  * peek on their own or wiggle (popping still slides, as on the web).
  */
 
+// Same list as the web (components/landing/PeekingStickers): each sticker
+// keeps its side and tilt, so Gary the chameleon always peeks from the left
+// (Aawaiz, 2026-11-30). `size` scales the width: Gary's grid is 39 x 25 pixels,
+// wider than the others (about 24), so he's drawn 1.4x wider for his pixels to
+// come out about the same size as theirs.
 const STICKERS = [
-  { src: require('../../../assets/stickers/pigeon-toast.svg'), w: 240, h: 240, side: 'right', rot: -12, say: 'Coo!' },
-  { src: require('../../../assets/stickers/screaming-cat.svg'), w: 200, h: 240, side: 'left', rot: 8, say: 'AAAA!' },
-  { src: require('../../../assets/stickers/frog-dog.svg'), w: 200, h: 250, side: 'right', rot: -8, say: 'Ribbit?' },
-  { src: require('../../../assets/stickers/duck.svg'), w: 240, h: 240, side: 'left', rot: 6, say: 'Quack!' },
-  { src: require('../../../assets/stickers/strawberry.svg'), w: 240, h: 240, side: 'right', rot: 10, say: 'Hi!' },
+  { src: require('../../../assets/stickers/pigeon-toast.svg'), size: 1, w: 240, h: 240, side: 'right', rot: -12, say: 'Coo!' },
+  { src: require('../../../assets/stickers/screaming-cat.svg'), size: 1, w: 200, h: 240, side: 'left', rot: 8, say: 'AAAA!' },
+  { src: require('../../../assets/stickers/frog-dog.svg'), size: 1, w: 200, h: 250, side: 'right', rot: -8, say: 'Ribbit?' },
+  { src: require('../../../assets/stickers/duck.svg'), size: 1, w: 240, h: 240, side: 'left', rot: 6, say: 'Quack!' },
+  { src: require('../../../assets/stickers/strawberry.svg'), size: 1, w: 240, h: 240, side: 'right', rot: 10, say: 'Hi!' },
+  { src: require('../../../assets/stickers/gary.svg'), size: 1.4, w: 390, h: 250, side: 'left', rot: 5, say: "Can't see me!" },
 ] as const;
 
 type Sticker = (typeof STICKERS)[number];
@@ -227,13 +233,19 @@ const PeekingSticker = React.forwardRef<
   const { height: screenHeight } = useWindowDimensions();
   const left = sticker.side === 'left';
   const edge = left ? -1 : 1; // translateX sign toward the sticker's screen edge
-  const height = Math.round((WIDTH * sticker.h) / sticker.w);
+  const width = Math.round(WIDTH * sticker.size);
+  const height = Math.round((width * sticker.h) / sticker.w);
+  // How far it's pushed behind the edge, tucked and at the peak of a peek. A
+  // wider sticker (Gary) shows the same sliver in pt as everyone else (as on
+  // the web, --hide-x / --peek-x), so it never pokes further into the screen.
+  const tucked = width - (1 - HIDE) * WIDTH;
+  const peeked = width - (1 - PEEK) * WIDTH;
   const topPx = Math.round((screenHeight * top) / 100);
   // iOS keeps the left edge free for swipe-back (see the note at the top).
   const viaRootTaps = Platform.OS === 'ios' && left;
 
   // Outer layer: tucked or peeking (.is-peeking).
-  const outerX = useSharedValue(edge * HIDE * WIDTH);
+  const outerX = useSharedValue(edge * tucked);
   // Inner layer: tilted at rest, or popped (.is-popped).
   const innerX = useSharedValue(0);
   const rot = useSharedValue<number>(sticker.rot);
@@ -258,11 +270,11 @@ const PeekingSticker = React.forwardRef<
 
   const peek = useCallback(() => {
     setPeeking(true);
-    outerX.value = withTiming(edge * PEEK * WIDTH, PEEK_SLIDE);
+    outerX.value = withTiming(edge * peeked, PEEK_SLIDE);
     clearTimeout(peekTimer.current);
     peekTimer.current = setTimeout(() => {
       setPeeking(false);
-      outerX.value = withTiming(edge * HIDE * WIDTH, PEEK_SLIDE);
+      outerX.value = withTiming(edge * tucked, PEEK_SLIDE);
     }, PEEK_MS);
   }, []);
 
@@ -287,7 +299,7 @@ const PeekingSticker = React.forwardRef<
     if (isPopped.current) return;
     isPopped.current = true;
     setPopped(true);
-    innerX.value = withTiming(-edge * POP * WIDTH, POP_SLIDE);
+    innerX.value = withTiming(-edge * POP * width, POP_SLIDE);
     rot.value = withTiming(0, POP_SLIDE);
     scale.value = withTiming(POP_SCALE, POP_SLIDE);
     bubbleOpacity.value = withDelay(150, withTiming(1, { duration: 200, easing: EASE }));
@@ -334,22 +346,22 @@ const PeekingSticker = React.forwardRef<
         pointerEvents={viaRootTaps && !peeking && !popped ? 'none' : 'auto'}
         style={[
           styles.sticker,
-          { top: topPx, width: WIDTH, height },
+          { top: topPx, width, height },
           left ? { left: 0 } : { right: 0 },
           outerStyle,
         ]}
       >
-        <Animated.View style={[{ width: WIDTH, height }, innerStyle]}>
+        <Animated.View style={[{ width, height }, innerStyle]}>
           <Pressable onPress={pop} style={StyleSheet.absoluteFill}>
             <Animated.View style={pictureStyle}>
-              <Image source={sticker.src} style={{ width: WIDTH, height }} contentFit="contain" />
+              <Image source={sticker.src} style={{ width, height }} contentFit="contain" />
             </Animated.View>
           </Pressable>
           <View
             pointerEvents="none"
             style={[
               styles.bubbleRoom,
-              left ? { left: WIDTH * 0.55, alignItems: 'flex-start' } : { right: WIDTH * 0.55, alignItems: 'flex-end' },
+              left ? { left: width * 0.55, alignItems: 'flex-start' } : { right: width * 0.55, alignItems: 'flex-end' },
             ]}
           >
             <Animated.View style={bubbleStyle}>
