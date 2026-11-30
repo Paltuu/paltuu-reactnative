@@ -54,7 +54,7 @@ import { FONTS } from '../../constants/typography';
  */
 
 // Same list as the web (components/landing/PeekingStickers): each sticker
-// keeps its side and tilt, so Gary the chameleon always peeks from the left
+// keeps its side and tilt, so Gary the gecko always peeks from the left
 // (Aawaiz, 2026-11-30). `size` scales the width: Gary's grid is 39 x 25 pixels,
 // wider than the others (about 24), so he's drawn 1.4x wider for his pixels to
 // come out about the same size as theirs.
@@ -64,7 +64,7 @@ const STICKERS = [
   { src: require('../../../assets/stickers/frog-dog.svg'), size: 1, w: 200, h: 250, side: 'right', rot: -8, say: 'Ribbit?' },
   { src: require('../../../assets/stickers/duck.svg'), size: 1, w: 240, h: 240, side: 'left', rot: 6, say: 'Quack!' },
   { src: require('../../../assets/stickers/strawberry.svg'), size: 1, w: 240, h: 240, side: 'right', rot: 10, say: 'Hi!' },
-  { src: require('../../../assets/stickers/gary.svg'), size: 1.4, w: 390, h: 250, side: 'left', rot: 5, say: "Can't see me!" },
+  { src: require('../../../assets/stickers/gary.svg'), size: 1.4, w: 390, h: 250, side: 'left', rot: 5, say: "Hang on!" },
 ] as const;
 
 type Sticker = (typeof STICKERS)[number];
